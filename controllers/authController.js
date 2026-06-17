@@ -36,3 +36,53 @@ exports.registerUser = async (req, res) => {
         res.status(500).json({ error: 'Server error during registration.' });
     }
 };
+
+const jwt = require('jsonwebtoken');
+
+exports.loginUser = async (req, res) => {
+    const { email, password } = req.body;
+
+    // 1. Validation
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Please enter an email and password.' });
+    }
+
+    try {
+        // 2. Check if user exists in AWS database
+        const userResult = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+        if (userResult.rows.length === 0) {
+            return res.status(400).json({ error: 'Invalid credentials.' });
+        }
+
+        const user = userResult.rows[0];
+
+        // 3. Compare the typed password with the hashed password in AWS
+        const isMatch = await bcrypt.compare(password, user.password_hash);
+        if (!isMatch) {
+            return res.status(400).json({ error: 'Invalid credentials.' });
+        }
+
+        // 4. Generate a signed JSON Web Token (valid for 7 days)
+        const token = jwt.sign(
+            { id: user.id, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        // 5. Send back success data along with the security token
+        res.status(200).json({
+            message: 'Welcome back! 🎧',
+            token,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Server error during login.' });
+    }
+};
