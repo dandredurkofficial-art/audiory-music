@@ -20,6 +20,16 @@ app.get('/', (req, res) => {
     res.send('Audiory Music Backend is Running! 🚀');
 });
 
+// Import routes
+const authRoutes = require('./routes/authRoutes');
+const trackRoutes = require('./routes/trackRoutes'); // 1. Add this line
+
+// ... setup express middleware lines ...
+
+// Mount routes
+app.use('/api/auth', authRoutes);
+app.use('/api/tracks', trackRoutes); // 2. Add this line
+
 // Start Server
 app.listen(PORT, () => {
     console.log(`Server is blasting music on port ${PORT}`);
